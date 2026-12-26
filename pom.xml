@@ -21,7 +21,7 @@
 
   <groupId>com.github.wix-maven</groupId>
   <artifactId>wix-maven-plugin</artifactId>
-  <version>0.4.0-SNAPSHOT</version>
+  <version>0.4.0</version>
   <packaging>maven-plugin</packaging>
   <name>WiX Maven Plugin</name>
   <description>A maven plugin to provide lifecycle of a Windows Installer build using WiX Toolset (Windows Installer XML Toolset) .
@@ -65,7 +65,7 @@ Provides lifecycles for
     <connection>scm:git:git@github.com:wix-maven/wix-maven-plugin.git</connection>
     <developerConnection>scm:git:git@github.com:wix-maven/wix-maven-plugin.git</developerConnection>
     <url>https://github.com/wix-maven/wix-maven-plugin</url>
-    <tag>HEAD</tag>
+    <tag>wix-maven-plugin-0.4.0</tag>
   </scm>
 
   <issueManagement>
@@ -347,8 +347,7 @@ Provides lifecycles for
                 </goals>
                 <configuration>
                   <target>
-                    <copy todir="${it.v4.localRepo}/com/github/wix-maven/wix-toolset4/${wixtools4.version}"
-                          overwrite="true">
+                    <copy todir="${it.v4.localRepo}/com/github/wix-maven/wix-toolset4/${wixtools4.version}" overwrite="true">
                       <fileset dir="${settings.localRepository}/com/github/wix-maven/wix-toolset4/${wixtools4.version}">
                         <include name="wix-toolset4-${wixtools4.version}.jar" />
                         <include name="wix-toolset4-${wixtools4.version}.pom" />
@@ -418,8 +417,7 @@ Provides lifecycles for
                 </goals>
                 <configuration>
                   <target>
-                    <copy todir="${it.v5.localRepo}/com/github/wix-maven/wix-toolset5/${wixtools5.version}"
-                          overwrite="true">
+                    <copy todir="${it.v5.localRepo}/com/github/wix-maven/wix-toolset5/${wixtools5.version}" overwrite="true">
                       <fileset dir="${settings.localRepository}/com/github/wix-maven/wix-toolset5/${wixtools5.version}">
                         <include name="wix-toolset5-${wixtools5.version}.jar" />
                         <include name="wix-toolset5-${wixtools5.version}.pom" />
@@ -486,8 +484,7 @@ Provides lifecycles for
                 </goals>
                 <configuration>
                   <target>
-                    <copy todir="${it.v6.localRepo}/com/github/wix-maven/wix-toolset6/${wixtools6.version}"
-                          overwrite="true">
+                    <copy todir="${it.v6.localRepo}/com/github/wix-maven/wix-toolset6/${wixtools6.version}" overwrite="true">
                       <fileset dir="${settings.localRepository}/com/github/wix-maven/wix-toolset6/${wixtools6.version}">
                         <include name="wix-toolset6-${wixtools6.version}.jar" />
                         <include name="wix-toolset6-${wixtools6.version}.pom" />
