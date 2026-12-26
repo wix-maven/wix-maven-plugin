@@ -76,7 +76,7 @@ Provides lifecycles for
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <github.global.server>github</github.global.server>
-    <mavenVersion>3.1.0</mavenVersion>
+    <mavenVersion>3.8.8</mavenVersion>
     <resolver.version>2.0.16</resolver.version>
     <wixtools.version>3.14.1</wixtools.version>
     <wixtools.groupId>com.github.wix-maven</wixtools.groupId>
@@ -92,11 +92,36 @@ Provides lifecycles for
     <invoker.plugin.version>3.6.0</invoker.plugin.version>
     <nexus.staging.version>1.6.8</nexus.staging.version>
     <maven.plugin.annotations.version>3.11.0</maven.plugin.annotations.version>
-    <plexus.utils.version>3.5.1</plexus.utils.version>
+    <plexus.utils.version>3.6.1</plexus.utils.version>
     <plexus.compiler.version>2.15.0</plexus.compiler.version>
     <maven.archiver.version>3.6.2</maven.archiver.version>
     <maven.shared.version>3.9.0</maven.shared.version>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.google.guava</groupId>
+        <artifactId>guava</artifactId>
+        <version>33.7.2-jre</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-compress</artifactId>
+        <version>1.28.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-lang3</artifactId>
+        <version>3.18.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.codehaus.plexus</groupId>
+        <artifactId>plexus-archiver</artifactId>
+        <version>4.10.2</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
   
   <dependencies>
     <dependency>
@@ -150,6 +175,12 @@ Provides lifecycles for
       <groupId>org.apache.maven.shared</groupId>
       <artifactId>maven-common-artifact-filters</artifactId>
       <version>1.4</version>
+      <exclusions>
+        <exclusion>
+          <groupId>log4j</groupId>
+          <artifactId>log4j</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
 
     <dependency>
