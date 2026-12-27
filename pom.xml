@@ -322,6 +322,9 @@ Provides lifecycles for
                 <goal>clean</goal>
                 <goal>install</goal>
               </goals>
+              <extraArtifacts> <!-- Plugin default depends on wix3, so invoker doesn't know to include alternate toolset -->
+                <extraArtifact>${wixtools.groupId}:wix-toolset4:${wixtools4.version}</extraArtifact>
+              </extraArtifacts>
             </configuration>
             <executions>
               <execution>
@@ -392,6 +395,9 @@ Provides lifecycles for
                 <goal>clean</goal>
                 <goal>install</goal>
               </goals>
+              <extraArtifacts> <!-- Plugin default depends on wix3, so invoker doesn't know to include alternate toolset -->
+                <extraArtifact>${wixtools.groupId}:wix-toolset5:${wixtools5.version}</extraArtifact>
+              </extraArtifacts>
             </configuration>
             <executions>
               <execution>
@@ -459,6 +465,9 @@ Provides lifecycles for
                 <goal>clean</goal>
                 <goal>install</goal>
               </goals>
+              <extraArtifacts> <!-- Plugin default depends on wix3, so invoker doesn't know to include alternate toolset -->
+                <extraArtifact>${wixtools.groupId}:wix-toolset6:${wixtools6.version}</extraArtifact>
+              </extraArtifacts>
             </configuration>
             <executions>
               <execution>
