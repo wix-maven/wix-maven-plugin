@@ -49,11 +49,13 @@
 						<groupId>${project.groupId}</groupId>
 						<artifactId>msi</artifactId>
 						<version>${projectBase.version}</version>
+						<type>msi</type>
 					</baseArtifactItem>
 					<patchedArtifactItem>
 						<groupId>${project.groupId}</groupId>
 						<artifactId>msi</artifactId>
 						<version>${project.version}</version>
+						<type>msi</type>
 					</patchedArtifactItem>
 					<compilePerLocale>true</compilePerLocale>
 				</configuration>

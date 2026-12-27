@@ -14,6 +14,7 @@ package com.github.wix_maven;
  */
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashSet;
@@ -43,6 +44,7 @@ import org.apache.maven.shared.artifact.filter.collection.ArtifactFilterExceptio
 import org.apache.maven.shared.artifact.filter.collection.FilterArtifacts;
 import org.apache.maven.shared.artifact.filter.collection.ProjectTransitivityFilter;
 import org.apache.maven.shared.artifact.filter.collection.TypeFilter;
+import org.codehaus.plexus.util.FileUtils;
 import org.codehaus.plexus.util.cli.CommandLineException;
 import org.codehaus.plexus.util.cli.CommandLineUtils;
 import org.codehaus.plexus.util.cli.Commandline;
@@ -106,6 +108,8 @@ public class PatchMojo extends AbstractTorchMojo {
   @Parameter
   private Properties patchProperties;
 
+  private final Set<String> preparedAdminImages = new HashSet<String>();
+
   /**
    * Project builder -- builds a model from a pom.xml
    */
@@ -120,10 +124,15 @@ public class PatchMojo extends AbstractTorchMojo {
   protected void addValidationOptions(Commandline cl) {
     cl.addArguments(new String[] {"-t", "patch"});
 
-    if ("wixpdb".equals(patchedArtifactItem.getType()))
+    if ("wixpdb".equals(patchedArtifactItem.getType())) {
       cl.addArguments(new String[] {"-xi"});
-    else
+    } else {
       cl.addArguments(new String[] {"-xo"});
+      if (PACK_INSTALL.equals(patchedArtifactItem.getType())) {
+        cl.addArguments(new String[] {"-ax",
+            new File(project.getBuild().getDirectory(), "torch-export").getAbsolutePath()});
+      }
+    }
   }
 
   private void addReuseCabOptions(Commandline cl, String arch) {
@@ -483,18 +492,54 @@ public class PatchMojo extends AbstractTorchMojo {
   protected File getRelatedArtifactFiles(Artifact artifact) throws MojoExecutionException {
     if ("wixpdb".equals(artifact.getType()))
       return artifact.getFile();
-    throw new MojoExecutionException("Incomplete Mojo - add tools for admin unpacking msi");
-    // else{
-    // File resolvedArtifactFile = getOutput(new File(intDirectory,"base"), arch, culture, "msi");
-    //
-    // throw new MojoExecutionException("Incomplete Mojo - add tools for admin unpacking msi");
-    // // copy artifactFile to resolvedArtifactFile
-    // // unpack resolvedArtifactFile in intdir like
-    // //msiexec /a %newmsi% TARGETDIR="%workdir%\new" /qb /l*v "%workdir%\logs\new.log"
-    // Reboot=ReallySuppres
-    // // return resolvedArtifactFile;
-    // }
+    if (PACK_INSTALL.equals(artifact.getType()))
+      return prepareAdminImage(artifact);
+    throw new MojoExecutionException("Unsupported patch input artifact type " + artifact.getType());
+  }
 
+  private File prepareAdminImage(Artifact artifact) throws MojoExecutionException {
+    File adminDirectory =
+        new File(project.getBuild().getDirectory(), "wix-admin/" + artifact.getArtifactId() + "-"
+            + artifact.getVersion() + "-" + artifact.getClassifier());
+    String adminPath = adminDirectory.getAbsolutePath();
+    File adminMsi = new File(adminDirectory, artifact.getFile().getName());
+    if (preparedAdminImages.contains(adminPath))
+      return adminMsi;
+
+    if (!adminDirectory.exists() && !adminDirectory.mkdirs())
+      throw new MojoExecutionException("Could not create MSI administrative image directory "
+          + adminDirectory.getAbsolutePath());
+
+    getLog().info(" -- Administrative install : " + artifact.getFile().getPath());
+    Commandline cl = new Commandline();
+    cl.setExecutable("msiexec.exe");
+    cl.addArguments(new String[] {"/a", artifact.getFile().getAbsolutePath(), "/qn",
+        "TARGETDIR=" + adminDirectory.getAbsolutePath(), "REBOOT=ReallySuppress"});
+    try {
+      int returnValue = CommandLineUtils.executeCommandLine(cl, new StreamConsumer() {
+        public void consumeLine(final String line) {
+          getLog().debug(line);
+        }
+      }, new StreamConsumer() {
+        public void consumeLine(final String line) {
+          getLog().error(line);
+        }
+      });
+      if (returnValue != 0)
+        throw new MojoExecutionException("MSI administrative install failed, return code "
+            + returnValue);
+    } catch (CommandLineException e) {
+      throw new MojoExecutionException("Could not run MSI administrative install", e);
+    }
+
+    try {
+      FileUtils.copyFile(artifact.getFile(), adminMsi);
+    } catch (IOException e) {
+      throw new MojoExecutionException("Could not copy MSI into administrative image "
+          + adminDirectory.getAbsolutePath(), e);
+    }
+    preparedAdminImages.add(adminPath);
+    return adminMsi;
   }
 
   /**
