@@ -54,3 +54,11 @@ jobs:
 
       - name: Run Windows integration tests
         run: mvn -B verify -P${{ matrix.profile }} --file pom.xml
+
+      - name: Upload Maven Invoker build logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: invoker-build-logs-${{ matrix.profile }}
+          path: target/it*/**/build.log
+          if-no-files-found: warn
