@@ -14,6 +14,7 @@ package com.github.wix_maven;
  */
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashSet;
@@ -25,9 +26,6 @@ import org.apache.maven.RepositoryUtils;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.resolver.ArtifactNotFoundException;
 import org.apache.maven.artifact.resolver.ArtifactResolutionException;
-import org.apache.maven.artifact.resolver.filter.ScopeArtifactFilter;
-import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
-import org.apache.maven.artifact.versioning.VersionRange;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Component;
@@ -35,7 +33,6 @@ import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.annotations.ResolutionScope;
-import org.apache.maven.project.MavenProject;
 import org.apache.maven.project.MavenProjectBuilder;
 import org.apache.maven.project.ProjectBuildingException;
 import org.apache.maven.project.artifact.InvalidDependencyVersionException;
@@ -43,6 +40,7 @@ import org.apache.maven.shared.artifact.filter.collection.ArtifactFilterExceptio
 import org.apache.maven.shared.artifact.filter.collection.FilterArtifacts;
 import org.apache.maven.shared.artifact.filter.collection.ProjectTransitivityFilter;
 import org.apache.maven.shared.artifact.filter.collection.TypeFilter;
+import org.codehaus.plexus.util.FileUtils;
 import org.codehaus.plexus.util.cli.CommandLineException;
 import org.codehaus.plexus.util.cli.CommandLineUtils;
 import org.codehaus.plexus.util.cli.Commandline;
@@ -106,6 +104,8 @@ public class PatchMojo extends AbstractTorchMojo {
   @Parameter
   private Properties patchProperties;
 
+  private final Set<String> preparedAdminImages = new HashSet<String>();
+
   /**
    * Project builder -- builds a model from a pom.xml
    */
@@ -120,10 +120,15 @@ public class PatchMojo extends AbstractTorchMojo {
   protected void addValidationOptions(Commandline cl) {
     cl.addArguments(new String[] {"-t", "patch"});
 
-    if ("wixpdb".equals(patchedArtifactItem.getType()))
+    if ("wixpdb".equals(patchedArtifactItem.getType())) {
       cl.addArguments(new String[] {"-xi"});
-    else
+    } else {
       cl.addArguments(new String[] {"-xo"});
+      if (PACK_INSTALL.equals(patchedArtifactItem.getType())) {
+        cl.addArguments(new String[] {"-ax",
+            new File(project.getBuild().getDirectory(), "torch-export").getAbsolutePath()});
+      }
+    }
   }
 
   private void addReuseCabOptions(Commandline cl, String arch) {
@@ -388,6 +393,11 @@ public class PatchMojo extends AbstractTorchMojo {
   }
 
   public void execute() throws MojoExecutionException, MojoFailureException {
+    if (getWixVersion() == WixToolsetVersion.V4_PLUS) {
+      getLog().info("WiX Toolset V4+ skipping wix3 patch");
+      return;
+    }
+
     if (skip) {
       getLog().info(getClass().getName() + " skipped");
       return;
@@ -441,60 +451,57 @@ public class PatchMojo extends AbstractTorchMojo {
     }
   }
 
-  /**
-   * Based on Maven-dependency-plugin AbstractFromConfigurationMojo.
-   * 
-   * Resolves the Artifact from the remote repository if necessary. If no version is specified, it
-   * will be retrieved from the dependency list or from the DependencyManagement section of the pom.
-   * 
-   * @param artifactItem containing information about artifact from plugin configuration.
-   * @param arch target architecture classifier prefix.
-   * @param culture target culture, or null for neutral.
-   * @param type artifact type to resolve.
-   * @return Artifact object representing the specified file.
-   * @throws MojoExecutionException with a message if the version can't be found in
-   *         DependencyManagement.
-   */
-  protected Artifact getRelatedArtifact(ArtifactItem artifactItem, String arch, String culture,
-      String type) throws MojoExecutionException {
-
-    VersionRange vr;
-    try {
-      vr = VersionRange.createFromVersionSpec(artifactItem.getVersion());
-    } catch (InvalidVersionSpecificationException e1) {
-      vr = VersionRange.createFromVersion(artifactItem.getVersion());
-    }
-
-    Set<Artifact> artifactSet = new HashSet<Artifact>();
-
-    String classifier = arch + "-" + (culture == null ? "neutral" : getPrimaryCulture(culture));
-    resolveArtifact(artifactItem.getGroupId(), artifactItem.getArtifactId(), type, artifactSet, vr,
-        classifier);
-
-    if (artifactSet.size() != 1) // this is more like an assert - we are only asking for one, and if
-                                 // none it already threw.
-      throw new MojoExecutionException(String.format(
-          "Found multiple artifacts for : %1:%2:%3:%4:%5", artifactItem.getGroupId(),
-          artifactItem.getArtifactId(), type, vr, classifier));
-
-    return artifactSet.iterator().next();
-  }
-
   protected File getRelatedArtifactFiles(Artifact artifact) throws MojoExecutionException {
     if ("wixpdb".equals(artifact.getType()))
       return artifact.getFile();
-    throw new MojoExecutionException("Incomplete Mojo - add tools for admin unpacking msi");
-    // else{
-    // File resolvedArtifactFile = getOutput(new File(intDirectory,"base"), arch, culture, "msi");
-    //
-    // throw new MojoExecutionException("Incomplete Mojo - add tools for admin unpacking msi");
-    // // copy artifactFile to resolvedArtifactFile
-    // // unpack resolvedArtifactFile in intdir like
-    // //msiexec /a %newmsi% TARGETDIR="%workdir%\new" /qb /l*v "%workdir%\logs\new.log"
-    // Reboot=ReallySuppres
-    // // return resolvedArtifactFile;
-    // }
+    if (PACK_INSTALL.equals(artifact.getType()))
+      return prepareAdminImage(artifact);
+    throw new MojoExecutionException("Unsupported patch input artifact type " + artifact.getType());
+  }
 
+  private File prepareAdminImage(Artifact artifact) throws MojoExecutionException {
+    File adminDirectory =
+        new File(project.getBuild().getDirectory(), "wix-admin/" + artifact.getArtifactId() + "-"
+            + artifact.getVersion() + "-" + artifact.getClassifier());
+    String adminPath = adminDirectory.getAbsolutePath();
+    File adminMsi = new File(adminDirectory, artifact.getFile().getName());
+    if (preparedAdminImages.contains(adminPath))
+      return adminMsi;
+
+    if (!adminDirectory.exists() && !adminDirectory.mkdirs())
+      throw new MojoExecutionException("Could not create MSI administrative image directory "
+          + adminDirectory.getAbsolutePath());
+
+    getLog().info(" -- Administrative install : " + artifact.getFile().getPath());
+    Commandline cl = new Commandline();
+    cl.setExecutable("msiexec.exe");
+    cl.addArguments(new String[] {"/a", artifact.getFile().getAbsolutePath(), "/qn",
+        "TARGETDIR=" + adminDirectory.getAbsolutePath(), "REBOOT=ReallySuppress"});
+    try {
+      int returnValue = CommandLineUtils.executeCommandLine(cl, new StreamConsumer() {
+        public void consumeLine(final String line) {
+          getLog().debug(line);
+        }
+      }, new StreamConsumer() {
+        public void consumeLine(final String line) {
+          getLog().error(line);
+        }
+      });
+      if (returnValue != 0)
+        throw new MojoExecutionException("MSI administrative install failed, return code "
+            + returnValue);
+    } catch (CommandLineException e) {
+      throw new MojoExecutionException("Could not run MSI administrative install", e);
+    }
+
+    try {
+      FileUtils.copyFile(artifact.getFile(), adminMsi);
+    } catch (IOException e) {
+      throw new MojoExecutionException("Could not copy MSI into administrative image "
+          + adminDirectory.getAbsolutePath(), e);
+    }
+    preparedAdminImages.add(adminPath);
+    return adminMsi;
   }
 
   /**

@@ -16,6 +16,7 @@ package com.github.wix_maven;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.nio.file.Path;
 
 import org.apache.maven.RepositoryUtils;
 import org.apache.maven.artifact.Artifact;
@@ -246,15 +247,13 @@ public abstract class AbstractWixMojo extends AbstractMojo {
   private String toolsPluginType;
 
   /**
-   * Artifact id of the bootstrap archive to unpack.
-   * Will not be used with Wix4+
+   * Artifact id of the bootstrap archive to unpack. Will not be used with Wix4+
    */
   @Parameter(property = "wix.bootstrapPluginArtifactId", defaultValue = "wix-bootstrap")
   private String bootstrapPluginArtifactId;
 
   /**
-   * Group id of the bootstrap archive to unpack.
-   * Will not be used with Wix4+
+   * Group id of the bootstrap archive to unpack. Will not be used with Wix4+
    */
   @Parameter(property = "wix.bootstrapPluginGroupId", defaultValue = "com.github.wix-maven")
   private String bootstrapPluginGroupId;
@@ -967,5 +966,11 @@ public abstract class AbstractWixMojo extends AbstractMojo {
     // the culture spec needs to be unique starting from the first primary culture - can turn the
     // collection into a set without loss.
     return new LinkedHashSet<String>(localeList.values());
+  }
+
+  protected String defineRepoFile(File toTrim) {
+    return toTrim.getAbsolutePath().replace(
+    // repoSession.getLocalRepository().getBasePath().toAbsolutePath().toString() + "\\", "");
+        repoSession.getLocalRepository().getBasedir().getAbsolutePath() + "\\", "");
   }
 }

@@ -322,6 +322,9 @@ Provides lifecycles for
                 <goal>clean</goal>
                 <goal>install</goal>
               </goals>
+              <extraArtifacts> <!-- Plugin default depends on wix3, so invoker doesn't know to include alternate toolset -->
+                <extraArtifact>${wixtools.groupId}:wix-toolset4:${wixtools4.version}</extraArtifact>
+              </extraArtifacts>
             </configuration>
             <executions>
               <execution>
@@ -381,9 +384,6 @@ Provides lifecycles for
                 <pomInclude>it-parent-v5/pom.xml</pomInclude>
                 <pomInclude>it2*/pom.xml</pomInclude>
               </pomIncludes>
-              <pomExcludes>
-                <pomExclude>**/it2020-harvest/pom.xml</pomExclude> <!-- exclude ITs with heat dir tests, which we didn't pack with WiX v5 since 'Files' element is now supported -->
-              </pomExcludes>
               <settingsFile>src/it/settings.xml</settingsFile>
               <localRepositoryPath>${it.v5.localRepo}</localRepositoryPath> <!-- test paths with spaces -->
               <postBuildHookScript>verify.bsh</postBuildHookScript>
@@ -392,6 +392,9 @@ Provides lifecycles for
                 <goal>clean</goal>
                 <goal>install</goal>
               </goals>
+              <extraArtifacts> <!-- Plugin default depends on wix3, so invoker doesn't know to include alternate toolset -->
+                <extraArtifact>${wixtools.groupId}:wix-toolset5:${wixtools5.version}</extraArtifact>
+              </extraArtifacts>
             </configuration>
             <executions>
               <execution>
@@ -459,6 +462,9 @@ Provides lifecycles for
                 <goal>clean</goal>
                 <goal>install</goal>
               </goals>
+              <extraArtifacts> <!-- Plugin default depends on wix3, so invoker doesn't know to include alternate toolset -->
+                <extraArtifact>${wixtools.groupId}:wix-toolset6:${wixtools6.version}</extraArtifact>
+              </extraArtifacts>
             </configuration>
             <executions>
               <execution>
