@@ -235,11 +235,6 @@ public abstract class AbstractCompilerMojo extends AbstractWixMojo {
     }
   }
 
-  protected String defineRepoFile(File toTrim) {
-    return toTrim.getAbsolutePath().replace(
-        repoSession.getLocalRepository().getBasedir().getAbsolutePath() + "\\", "");
-  }
-
   protected String defineWixUnpackFile(File toTrim) {
     return toTrim.getAbsolutePath().replace(unpackDirectory + "\\", "");
   }

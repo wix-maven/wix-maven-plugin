@@ -46,6 +46,11 @@ public class TransformMojo extends AbstractTorchMojo {
   }
 
   public void execute() throws MojoExecutionException, MojoFailureException {
+    if (getWixVersion() == WixToolsetVersion.V4_PLUS) {
+      getLog().info("WiX Toolset V4+ skipping wix3 transform");
+      return;
+    }
+
     if (skip) {
       getLog().info(getClass().getName() + " skipped");
       return;

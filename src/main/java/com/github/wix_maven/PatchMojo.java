@@ -26,9 +26,6 @@ import org.apache.maven.RepositoryUtils;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.resolver.ArtifactNotFoundException;
 import org.apache.maven.artifact.resolver.ArtifactResolutionException;
-import org.apache.maven.artifact.resolver.filter.ScopeArtifactFilter;
-import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
-import org.apache.maven.artifact.versioning.VersionRange;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Component;
@@ -36,7 +33,6 @@ import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.annotations.ResolutionScope;
-import org.apache.maven.project.MavenProject;
 import org.apache.maven.project.MavenProjectBuilder;
 import org.apache.maven.project.ProjectBuildingException;
 import org.apache.maven.project.artifact.InvalidDependencyVersionException;
@@ -397,6 +393,11 @@ public class PatchMojo extends AbstractTorchMojo {
   }
 
   public void execute() throws MojoExecutionException, MojoFailureException {
+    if (getWixVersion() == WixToolsetVersion.V4_PLUS) {
+      getLog().info("WiX Toolset V4+ skipping wix3 patch");
+      return;
+    }
+
     if (skip) {
       getLog().info(getClass().getName() + " skipped");
       return;
@@ -448,45 +449,6 @@ public class PatchMojo extends AbstractTorchMojo {
       // File outputFile = getOutput(arch, culture, getPackageOutputExtension());
       // pyro(pyroTool, patchFile, archIntermediateFiles, outputFile);
     }
-  }
-
-  /**
-   * Based on Maven-dependency-plugin AbstractFromConfigurationMojo.
-   * 
-   * Resolves the Artifact from the remote repository if necessary. If no version is specified, it
-   * will be retrieved from the dependency list or from the DependencyManagement section of the pom.
-   * 
-   * @param artifactItem containing information about artifact from plugin configuration.
-   * @param arch target architecture classifier prefix.
-   * @param culture target culture, or null for neutral.
-   * @param type artifact type to resolve.
-   * @return Artifact object representing the specified file.
-   * @throws MojoExecutionException with a message if the version can't be found in
-   *         DependencyManagement.
-   */
-  protected Artifact getRelatedArtifact(ArtifactItem artifactItem, String arch, String culture,
-      String type) throws MojoExecutionException {
-
-    VersionRange vr;
-    try {
-      vr = VersionRange.createFromVersionSpec(artifactItem.getVersion());
-    } catch (InvalidVersionSpecificationException e1) {
-      vr = VersionRange.createFromVersion(artifactItem.getVersion());
-    }
-
-    Set<Artifact> artifactSet = new HashSet<Artifact>();
-
-    String classifier = arch + "-" + (culture == null ? "neutral" : getPrimaryCulture(culture));
-    resolveArtifact(artifactItem.getGroupId(), artifactItem.getArtifactId(), type, artifactSet, vr,
-        classifier);
-
-    if (artifactSet.size() != 1) // this is more like an assert - we are only asking for one, and if
-                                 // none it already threw.
-      throw new MojoExecutionException(String.format(
-          "Found multiple artifacts for : %1:%2:%3:%4:%5", artifactItem.getGroupId(),
-          artifactItem.getArtifactId(), type, vr, classifier));
-
-    return artifactSet.iterator().next();
   }
 
   protected File getRelatedArtifactFiles(Artifact artifact) throws MojoExecutionException {

@@ -19,6 +19,11 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+import org.apache.maven.artifact.Artifact;
+// import org.apache.maven.artifact.resolver.filter.ScopeArtifactFilter;
+import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
+import org.apache.maven.artifact.versioning.VersionRange;
+import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Parameter;
 
 public abstract class AbstractPackageable extends AbstractWixMojo {
@@ -166,4 +171,45 @@ public abstract class AbstractPackageable extends AbstractWixMojo {
   protected String getPackaging() {
     return packaging;
   }
+
+
+  /**
+   * Based on Maven-dependency-plugin AbstractFromConfigurationMojo.
+   * 
+   * Resolves the Artifact from the remote repository if necessary. If no version is specified, it
+   * will be retrieved from the dependency list or from the DependencyManagement section of the pom.
+   * 
+   * @param artifactItem containing information about artifact from plugin configuration.
+   * @param arch target architecture classifier prefix.
+   * @param culture target culture, or null for neutral.
+   * @param type artifact type to resolve.
+   * @return Artifact object representing the specified file.
+   * @throws MojoExecutionException with a message if the version can't be found in
+   *         DependencyManagement.
+   */
+  protected Artifact getRelatedArtifact(ArtifactItem artifactItem, String arch, String culture,
+      String type) throws MojoExecutionException {
+
+    VersionRange vr;
+    try {
+      vr = VersionRange.createFromVersionSpec(artifactItem.getVersion());
+    } catch (InvalidVersionSpecificationException e1) {
+      vr = VersionRange.createFromVersion(artifactItem.getVersion());
+    }
+
+    Set<Artifact> artifactSet = new HashSet<Artifact>();
+
+    String classifier = arch + "-" + (culture == null ? "neutral" : getPrimaryCulture(culture));
+    resolveArtifact(artifactItem.getGroupId(), artifactItem.getArtifactId(), type, artifactSet, vr,
+        classifier);
+
+    if (artifactSet.size() != 1) // this is more like an assert - we are only asking for one, and if
+                                 // none it already threw.
+      throw new MojoExecutionException(String.format(
+          "Found multiple artifacts for : %1:%2:%3:%4:%5", artifactItem.getGroupId(),
+          artifactItem.getArtifactId(), type, vr, classifier));
+
+    return artifactSet.iterator().next();
+  }
+
 }

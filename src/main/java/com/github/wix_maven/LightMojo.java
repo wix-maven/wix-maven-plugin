@@ -59,6 +59,21 @@ public class LightMojo extends AbstractLinker {
   @Parameter(property = "wix.bindFiles.msi", defaultValue = "false")
   private boolean bindFiles;
 
+  /**
+   * ArtifactItem to use as base. (ArtifactItem contains groupId, artifactId, version, type,
+   * classifier) See <a href="./usage.html">Usage</a> for details.
+   */
+  @Parameter()
+  private ArtifactItem baseArtifactItem;
+
+  /**
+   * ArtifactItem to use as patch. (ArtifactItem contains groupId, artifactId, version, type,
+   * classifier) See <a href="./usage.html">Usage</a> for details.
+   */
+  @Parameter()
+  private ArtifactItem patchedArtifactItem;
+
+
   private void addLocaleOptions(Commandline cl, String culture) {
     // TODO: culture might be a list of primary and fallback cultures
     if (culture != null)
@@ -86,8 +101,10 @@ public class LightMojo extends AbstractLinker {
   }
 
   private String outputExtension() {
-    if (PACK_PATCH.equalsIgnoreCase(getPackaging())) { // final msp output is from pyro
-      return "wixmsp";
+    if (getWixVersion() != WixToolsetVersion.V4_PLUS) {
+      if (PACK_PATCH.equalsIgnoreCase(getPackaging())) { // final msp output is from pyro in wix3
+        return "wixmsp";
+      }
     }
     // msi/msm extension - actual build differences are in xml
     return getPackageOutputExtension();
@@ -101,13 +118,6 @@ public class LightMojo extends AbstractLinker {
     if (!linkTool.exists())
       throw new MojoExecutionException("Light tool doesn't exist " + linkTool.getAbsolutePath());
 
-    if (getCommandBuilder().isUnifiedBuild()) {
-      multilinkV4(linkTool);
-      return;
-    }
-
-    defaultLocale();
-
     Set<Artifact> wixDependencies = getWixDependencySets();
 
     for (Iterator<Artifact> i = wixDependencies.iterator(); i.hasNext();) {
@@ -117,6 +127,13 @@ public class LightMojo extends AbstractLinker {
         unpackResource(libGroup);
       }
     }
+
+    if (getCommandBuilder().isUnifiedBuild()) {
+      multilinkV4(linkTool);
+      return;
+    }
+
+    defaultLocale();
 
     for (String arch : getPlatforms()) {
       for (String culture : culturespecs()) {
@@ -319,6 +336,11 @@ public class LightMojo extends AbstractLinker {
       throw new MojoExecutionException("Scanning for .wxs source files failed", e);
     }
 
+    // if( baseArtifactItem != null && patchedArtifactItem != null)
+    // if (!baseArtifactItem.getType().equals(patchedArtifactItem.getType()))
+    // throw new MojoExecutionException(
+    // "Wix Pyro currently requires that both inputs to the patch are the same type, wixpdb or msi.");
+
     if (wxsSources.isEmpty()) {
       // getLog().warn("No .wxs sources found, linking only wixlib dependencies");
       getLog().info("No .wxs sources found, skipping wix build");
@@ -385,6 +407,28 @@ public class LightMojo extends AbstractLinker {
         }
 
         cl.addArguments(wxsSources.toArray(new String[0]));
+
+        if (baseArtifactItem != null && patchedArtifactItem != null) {
+          Artifact baseInputArtifact =
+              getRelatedArtifact(baseArtifactItem, arch, culture, baseArtifactItem.getType());
+          Artifact latestInputArtifact =
+              getRelatedArtifact(patchedArtifactItem, arch, culture, patchedArtifactItem.getType());
+
+          // ?getRelative
+          File baseInputFile = baseInputArtifact.getFile();
+          File latestInputFile = latestInputArtifact.getFile();
+
+          cl.addArguments(new String[] {
+              "-d",
+              // String.format("%1$s.%2$s.Base=\"%3$s\"", baseArtifactItem.getGroupId(),
+              String.format("%1$s.%2$s.Base=%3$s", baseArtifactItem.getGroupId(),
+                  baseArtifactItem.getArtifactId(), defineRepoFile(baseInputFile)),
+              "-d",
+              // String.format("%1$s.%2$s.Latest=\"%3$s\"", latestInputArtifact.getGroupId(),
+              String.format("%1$s.%2$s.Latest=%3$s", latestInputArtifact.getGroupId(),
+                  latestInputArtifact.getArtifactId(), defineRepoFile(latestInputFile))});
+        }
+
         link(cl);
       }
     }
@@ -428,6 +472,9 @@ public class LightMojo extends AbstractLinker {
     }
     if (PACK_MERGE.equalsIgnoreCase(getPackaging())) {
       return "Module";
+    }
+    if (PACK_PATCH.equalsIgnoreCase(getPackaging())) {
+      return "Patch";
     }
     return "Package";
   }
