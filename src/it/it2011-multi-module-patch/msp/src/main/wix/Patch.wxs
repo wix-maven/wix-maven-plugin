@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns='http://wixtoolset.org/schemas/v4/wxs'>
+	<Patch
+		AllowRemoval="no"
+		Manufacturer="Acme Ltd."
+		MoreInfoURL="http://wix.tramontana.co.hu/tutorial/upgrades-and-modularization/patchwork"
+		DisplayName="Sample HotFix"
+		Description="Sample HotFix"
+		Classification="Hotfix">
+
+<!-- var.com.github.wix-maven.it.msi.TargetPath-x86-en-US
+		like com\github\wix-maven\it\msi\0.0.1-SNAPSHOT\msi-0.0.1-SNAPSHOT-x86-en-US.wixpdb -->
+		<Media Id='2' Cabinet='localised'>
+			<!-- <PatchBaseline Id='Sample' BaselineFile="com\github\wix-maven\it\msi\0.0.1-SNAPSHOT\msi-0.0.1-SNAPSHOT-x86-en-US.wixpdb" UpdateFile="com\github\wix-maven\it\msi\0.0.2-SNAPSHOT\msi-0.0.2-SNAPSHOT-x86-en-US.wixpdb" /> -->
+			<PatchBaseline Id='Sample' BaselineFile="$(var.com.github.wix-maven.it.msi.Base)" UpdateFile="$(var.com.github.wix-maven.it.msi.Latest)" />
+		</Media>
+		
+		<PatchFamily
+			Id='SamplePatchFamily'
+			Version='1.0.0.0'
+			Supersede='yes'>
+		</PatchFamily>
+	</Patch>
+</Wix>

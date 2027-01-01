@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+     
+  <?define mavenVersion=8.0.0.1 ?>
+  <?define BaselineVersion=8.0.0.0 ?>
+  <?define mavenOrganisation=SomeOrganistation ?>
+  <?define mavenCopyright=©2012 ?>
+
+  <?define AddRemoveProgramURLINFOABOUT=http://wix.sourceforge.net/about ?>
+  <?define AddRemoveProgramURLUPDATEINFO=http://wix.sourceforge.net/update ?>
+  <?define AddRemoveProgramHELPLINK=http://wix.sourceforge.net/help ?>
+  <?define AddRemoveProgramHELPTELEPHONE=http://wix.sourceforge.net/phone ?>
+
+  <Bundle Name="WixExamples-HF1" UpgradeCode="01789C7D-AA0E-4A10-B775-308929302131"
+          Version="$(var.mavenVersion)" 
+          Manufacturer="$(var.mavenOrganisation)"
+          Copyright="$(var.mavenCopyright)" 
+          AboutUrl="$(var.AddRemoveProgramURLINFOABOUT)" 
+          HelpUrl="$(var.AddRemoveProgramHELPLINK)" 
+          UpdateUrl="$(var.AddRemoveProgramURLUPDATEINFO)"
+          HelpTelephone="$(var.AddRemoveProgramHELPTELEPHONE)"
+          ParentName="WixExamples"
+          >
+    <!-- TODO:
+          ParentName="" 
+          IconSourceFile="Company.ico"
+          SplashScreenSourceFile="dialog.bmp"
+    Only 1 bundle, not allowed culture spec or loc. references...
+          AboutUrl="!(loc.AddRemoveProgramURLINFOABOUT)" 
+          HelpUrl="!(loc.AddRemoveProgramHELPLINK)" 
+          UpdateUrl="!(loc.AddRemoveProgramURLUPDATEINFO)"
+          HelpTelephone="!(loc.AddRemoveProgramHELPTELEPHONE)"
+    -->
+
+    <BootstrapperApplication>
+     <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="" SuppressOptionsUI="yes" />
+    </BootstrapperApplication>
+
+    <RelatedBundle Id="BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB" Action="Patch" />
+
+    <Variable Name="ADDLOCAL" bal:Overridable="yes"/>
+		<Chain>
+			<!-- TODO: Define the list of chained packages. -->
+      <!-- <PackageGroupRef Id='NetFx40Web' />-->
+      <!-- <PackageGroupRef Id="vcredist" /> -->
+      <!-- <RollbackBoundary /> -->
+
+      <!-- Keep these in sync with the payloads in the BootstrapperApplicationRef above -->
+      <?define ic_de = "UserLanguageID = 1031 OR UserLanguageID = 2055 OR UserLanguageID = 3079 OR UserLanguageID = 4103 OR UserUILanguage = 5127"?>
+
+      <MspPackage Id="EN_64" Compressed="yes" SourceFile="$(var.com.github.wix-maven.it.msp.TargetPath-x64-en-US)" Name="x64-en-US.msp" Vital="yes" InstallCondition="VersionNT64 " > <!-- AND NOT ($(var.ic_de)) -->
+<!-- 
+        <PayloadGroupRef Id="Cabinets32"/>
+        <MsiProperty Name="ADDLOCAL" Value="[ADDLOCAL]"/>
+         -->
+      </MspPackage>
+      <MspPackage Id="EN_32" Compressed="yes" SourceFile="$(var.com.github.wix-maven.it.msp.TargetPath-x86-en-US)" Name="x86-en-US.msp" Vital="yes" InstallCondition="NOT VersionNT64 " > <!-- AND NOT ($(var.ic_de)) -->
+<!-- 
+        <PayloadGroupRef Id="Cabinets32"/>
+        <MsiProperty Name="ADDLOCAL" Value="[ADDLOCAL]"/>
+         -->
+      </MspPackage>
+      <MspPackage Id="DE_64" Compressed="yes" SourceFile="$(var.com.github.wix-maven.it.msp.TargetPath-x64-de-DE)" Name="x64-de-DE.msp" Vital="yes" InstallCondition="VersionNT64 " > <!-- AND ($(var.ic_de))-->
+<!-- 
+        <PayloadGroupRef Id="Cabinets32"/>
+        <MsiProperty Name="ADDLOCAL" Value="[ADDLOCAL]"/>
+         -->
+      </MspPackage>
+      <MspPackage Id="DE_32" Compressed="yes" SourceFile="$(var.com.github.wix-maven.it.msp.TargetPath-x86-de-DE)" Name="x86-de-DE.msp" Vital="yes" InstallCondition="NOT VersionNT64 " > <!-- AND ($(var.ic_de))-->
+<!-- 
+        <PayloadGroupRef Id="Cabinets32"/>
+        <MsiProperty Name="ADDLOCAL" Value="[ADDLOCAL]"/>
+         -->
+      </MspPackage>
+
+		</Chain>
+	</Bundle>
+
+<!-- 
+  <Fragment>
+    <PayloadGroup Id='Cabinets32'>
+      <Payload Id="Product_32" SourceFile="cabs\x86\Product.cab" Name="Product.cab" />
+      <PayloadGroupRef Id="CabinetsNA"/>
+    </PayloadGroup>
+    <PayloadGroup Id="CabinetsNA">
+      <Payload Id="Redist_32" SourceFile="cabs\x86\Redist32.cab" Name="Redist32.cab" />
+    </PayloadGroup>
+    <PayloadGroup Id='Cabinets64'>
+      <Payload Id="Redist_64" SourceFile="cabs\x64\Redist64.cab" Name="Redist64.cab" />
+      <PayloadGroupRef Id="CabinetsNA"/>
+    </PayloadGroup>
+  </Fragment>
+ -->
+</Wix>
